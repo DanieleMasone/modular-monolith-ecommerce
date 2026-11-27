@@ -4,7 +4,7 @@ The repository uses one workflow, `.github/workflows/ci.yml`, for verification a
 
 ## Workflow Jobs
 
-`verify` runs on pull requests and pushes to `master`:
+`verify` runs on pull requests, pushes to `master`, and manual dispatch:
 
 ```bash
 ./mvnw -B clean verify
@@ -14,9 +14,11 @@ The workflow uses the repository-pinned Maven Wrapper (`./mvnw`), configured wit
 
 This executes unit tests, ArchUnit rules, Failsafe integration tests, and aggregate JaCoCo coverage. GitHub-hosted runners provide Docker, so Testcontainers can start PostgreSQL and Redis. The job also creates human-readable Surefire and Failsafe HTML reports from the XML test outputs.
 
+After Maven succeeds, `scripts/report_metrics.py --require-integration` checks the reports and requires a nonempty, unskipped `EcommerceApplicationIT` suite. A missing, malformed, failed, or skipped required integration report blocks publication. Local Maven runs can still skip Docker-backed tests when Docker is unavailable.
+
 For local Windows verification, Docker Desktop should be running with the WSL 2 based engine and Linux containers. That matches the Linux container environment used by the GitHub-hosted runner closely enough for this project.
 
-`build-pages` runs only for pushes to `master` or manual dispatch. It:
+`build-pages` runs for pushes or manual dispatches on `master`, after verification succeeds. It:
 
 - downloads the verified JaCoCo and Surefire/Failsafe artifacts used for reports and badges
 - starts PostgreSQL and Redis with Docker Compose
@@ -35,6 +37,8 @@ The OpenAPI profile starts the application with Spring Boot's Maven `start` goal
 `deploy-pages` uses the modern GitHub Pages artifact deployment flow. Its token permissions are scoped to `contents: read`, `pages: write`, and `id-token: write`, and Pages deployments are serialized with a `pages` concurrency group while pull request verification remains unconstrained.
 
 The workflow uses official GitHub actions with Node.js 24 compatible major versions where those majors exist. If GitHub publishes a new major action version, update the workflow only after checking the official action release notes and confirming that the runner version and Pages artifact compatibility still match this repository.
+
+Checkout credentials are not persisted. Verification and assembly each have a 20-minute timeout, and deployment has a 10-minute timeout. Dependency maintenance remains manual.
 
 ## Mermaid Rendering
 
@@ -80,16 +84,16 @@ Those paths are ignored and can be recreated by CI from committed source code, c
 
 ## Local Pages Assembly
 
-After generating the required Maven artifacts locally, the Pages source directory can be assembled with:
+After generating the required Maven artifacts locally, use Python 3 and Bash to assemble the Pages source:
 
 ```bash
 bash scripts/build-pages.sh
 ```
 
-On Windows, run the command from Git Bash if `bash` resolves to WSL and no Linux distribution is installed.
+On Windows, run the command from Git Bash if `bash` resolves to WSL and no Linux distribution is installed. Set `PYTHON=python` or point `PYTHON` at the Python executable if it is not available as `python3`.
 
 The script intentionally fails if a required artifact is missing, such as OpenAPI JSON, aggregate JavaDoc, aggregate coverage, or an expected Surefire/Failsafe HTML report. It writes only ignored staging output under `pages/` and `_site/`; do not commit those directories.
 
-In CI, the script receives the XML reports produced by the successful `verify` job through the `test-reports` artifact. That makes the published test badge reflect the same test run that gates the deployment.
+In CI, the script receives the XML reports from the successful `verify` job through the `test-reports` artifact. The test badge excludes skipped cases, and the coverage badge uses the aggregate report's top-level line counter. To run the parser regression tests locally, use `python3 -B -m unittest discover -s scripts -p 'test_report_metrics.py'`.
 
-The Jekyll step converts copied Markdown files into final HTML. CI then checks the generated dashboard, User Guide, OpenAPI document, JavaDoc, coverage, and test-report entry points before uploading the Pages artifact.
+The Jekyll step converts copied Markdown files into final HTML. CI checks the dashboard, documentation index, User Guide, Review Guide, architecture page, OpenAPI UI and JSON, JavaDoc, coverage, test reports, and badge endpoints before uploading the Pages artifact.

@@ -117,6 +117,7 @@ Pages assembly is centralized in `scripts/build-pages.sh`. Keep that script dete
 - Full suite: `./mvnw clean verify`.
 - Testcontainers integration tests require Docker. They are marked with `disabledWithoutDocker = true`, so local environments without Docker can still run the rest of the suite.
 - Treat `./mvnw clean verify` as a full local verification only when Docker Desktop is reachable and Testcontainers starts PostgreSQL and Redis.
+- CI validates the required Testcontainers suite with `python3 scripts/report_metrics.py --require-integration`. Pages assembly uses the same XML parser and excludes skipped tests from the passing badge.
 - On Windows, assume Docker Desktop should use the WSL 2 based engine with Linux containers for this Java/PostgreSQL/Redis project.
 - Generate local HTML test reports with `./mvnw surefire-report:report-only surefire-report:failsafe-report-only` after tests have run.
 - For the CI documentation path, verify Docker Compose plus OpenAPI generation with `docker compose up -d --wait` followed by `./mvnw -pl ecommerce-app -am -Pgenerate-openapi -DskipTests -DskipITs verify`, then shut infrastructure down with `docker compose down -v`.

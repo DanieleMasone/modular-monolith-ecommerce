@@ -14,10 +14,13 @@ jobs:
   verify:
     name: Maven Verify
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -33,6 +36,11 @@ jobs:
 
       - name: Verify project
         run: ./mvnw -B clean verify
+
+      - name: Validate test execution
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_report_metrics.py'
+          python3 scripts/report_metrics.py --require-integration
 
       - name: Generate HTML test reports
         if: always()
@@ -64,8 +72,9 @@ jobs:
   build-pages:
     name: Build GitHub Pages
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: verify
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     permissions:
       contents: read
       pages: write
@@ -73,6 +82,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -128,9 +139,12 @@ jobs:
           test -f _site/index.html
           test -f _site/docs/index.html
           test -f _site/docs/user-guide.html
+          test -f _site/docs/review-guide.html
+          test -f _site/docs/architecture.html
           test -f _site/badges/coverage.json
           test -f _site/badges/tests.json
           test -f _site/openapi/openapi.json
+          test -f _site/openapi/index.html
           test -f _site/javadoc/index.html
           test -f _site/coverage/index.html
           test -f _site/test-report/index.html
@@ -143,8 +157,8 @@ jobs:
   deploy-pages:
     name: Deploy GitHub Pages
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build-pages
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
     concurrency:
       group: pages
       cancel-in-progress: false

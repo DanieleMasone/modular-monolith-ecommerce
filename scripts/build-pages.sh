@@ -131,46 +131,10 @@ copy_test_reports() {
 }
 
 write_quality_badges() {
-  local coverage_xml line_counter missed covered total_lines coverage_percent
-  local -a test_reports=()
-  local tests failures errors
-
-  coverage_xml="$COVERAGE_SOURCE/jacoco.xml"
-  require_file "$coverage_xml"
-  line_counter="$(grep -o '<counter type="LINE"[^>]*/>' "$coverage_xml" | tail -n 1)"
-  [[ -n "$line_counter" ]] || fail "aggregate JaCoCo XML has no LINE counter"
-  read -r missed covered <<< "$(sed -n 's/.*missed="\([0-9][0-9]*\)".*covered="\([0-9][0-9]*\)".*/\1 \2/p' <<< "$line_counter")"
-  [[ -n "${missed:-}" && -n "${covered:-}" ]] || fail "cannot read aggregate JaCoCo line coverage"
-
-  total_lines=$((missed + covered))
-  (( total_lines > 0 )) || fail "aggregate JaCoCo line count is zero"
-  coverage_percent=$(( (covered * 100 + total_lines / 2) / total_lines ))
-
-  require_dir "$TEST_REPORTS_DIR"
-  mapfile -d '' test_reports < <(find "$TEST_REPORTS_DIR" -type f \( \
-    -path '*/target/surefire-reports/TEST-*.xml' -o \
-    -path '*/target/failsafe-reports/TEST-*.xml' \
-  \) -print0)
-  (( ${#test_reports[@]} > 0 )) || fail "no Surefire or Failsafe XML reports found"
-
-  read -r tests failures errors <<< "$(awk '
-    function attribute(name, match_text) {
-      match_text = name "=\"[0-9]+\""
-      return match($0, match_text) ? substr($0, RSTART + length(name) + 2, RLENGTH - length(name) - 3) : 0
-    }
-    /<testsuite[[:space:]]/ {
-      tests += attribute("tests")
-      failures += attribute("failures")
-      errors += attribute("errors")
-    }
-    END { print tests, failures, errors }
-  ' "${test_reports[@]}")"
-  (( tests > 0 )) || fail "reported test count is zero"
-  (( failures == 0 && errors == 0 )) || fail "cannot publish passing test badge from failing reports"
-
-  mkdir -p "$PAGES_DIR/badges"
-  printf '{"schemaVersion":1,"label":"coverage","message":"%s%% lines","color":"brightgreen"}\n' "$coverage_percent" > "$PAGES_DIR/badges/coverage.json"
-  printf '{"schemaVersion":1,"label":"tests","message":"%s passing","color":"brightgreen"}\n' "$tests" > "$PAGES_DIR/badges/tests.json"
+  "${PYTHON:-python3}" scripts/report_metrics.py \
+    --reports "$TEST_REPORTS_DIR" \
+    --coverage "$COVERAGE_SOURCE/jacoco.xml" \
+    --badges "$PAGES_DIR/badges"
 }
 
 improve_generated_report_responsiveness() {
