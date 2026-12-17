@@ -62,6 +62,7 @@ Pages assembly is centralized in `scripts/build-pages.sh`. Keep that script dete
 - Domain packages must not depend on REST or infrastructure packages.
 - Domain packages should not depend on Spring.
 - Do not expose repositories across module boundaries.
+- Keep the business module contracts in `ArchitectureRulesTest` aligned with the packages in `docs/architecture.md`. Keep Enterprise Architecture Rules at test scope in `ecommerce-app` and preserve the native ArchUnit checks for bootstrap, domain, and listener behavior.
 - Cross-module communication should happen through application services or Spring events.
 - Business modules must not depend on `ecommerce-app`; bootstrap wiring belongs in `ecommerce-app` only.
 - Do not introduce microservices, Kafka, RabbitMQ, Kubernetes, distributed transactions, fake cloud-native complexity, or broad dependencies without a clear reason.
