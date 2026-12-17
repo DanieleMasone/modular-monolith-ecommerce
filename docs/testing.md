@@ -26,7 +26,17 @@ Run:
 
 ## Architecture Tests
 
-ArchUnit tests live in `ecommerce-app` and import the production packages. They enforce module boundaries and keep the shared kernel independent.
+`ArchitectureRulesTest` in `ecommerce-app` imports the production packages across the Maven reactor. Run the architecture suite from the repository root with Java 21.
+
+```bash
+./mvnw -pl ecommerce-app -am -Dtest=ArchitectureRulesTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+The upstream modules supply compiled classes. Check that Surefire reports `ArchitectureRulesTest` in `ecommerce-app`. The full verification command remains `./mvnw clean verify`.
+
+Enterprise Architecture Rules 0.1.0 uses the existing ArchUnit 1.5.1 engine through `@ArchTest`. The dependency is test-scoped in `ecommerce-app`. Its module rule checks the [business contracts](/modular-monolith-ecommerce/docs/architecture.html) and reports missing package selectors when a module or API drops out of the import. A matching class proves package presence only. A partial import can still omit a violating class.
+
+The native checks retain their broader package patterns, including targets outside the four-module scope. They also check bootstrap annotations and the listener's dependency on the specific event type.
 
 Rules include:
 

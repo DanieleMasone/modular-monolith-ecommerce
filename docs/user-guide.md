@@ -103,6 +103,8 @@ Run the full verification suite:
 
 With Docker available, this runs unit tests, architecture tests, and Testcontainers integration tests against PostgreSQL and Redis.
 
+The [architecture test instructions](/modular-monolith-ecommerce/docs/testing.html#architecture-tests) explain how to run just the module contracts and native ArchUnit checks. A missing API package can indicate a renamed package or an incomplete reactor classpath.
+
 Run faster unit and architecture tests only:
 
 ```bash

@@ -57,7 +57,18 @@ flowchart TD
     Payment -->|OrderPlacedEvent contract| Orders
 ```
 
-Rules enforced with ArchUnit:
+The diagram includes runtime wiring. The ArchUnit test checks direct bytecode dependencies between four business and shared packages. Enterprise Architecture Rules requires each module and each declared API package to appear in the production import. This catches missing modules and prevents a dependency on a Maven artifact from exposing every class in that artifact to its consumers.
+
+| Origin | Permitted packages in other modules |
+| --- | --- |
+| `catalog` | `sharedkernel.domain` |
+| `orders` | `catalog.application`, `sharedkernel.domain` |
+| `payment` | `orders.application.events`, `sharedkernel.domain` |
+| `sharedkernel` | None |
+
+Package names in the table are relative to `com.dmasone.identity`. Each module owns its subtree. Only the exact destination packages listed above are public across those boundaries. For example, payment can consume `OrderPlacedEvent`, while `orders.domain.OrderRepository` stays internal. Bootstrap wiring in `ecommerce-app` sits outside this policy.
+
+Native ArchUnit checks also cover the following constraints:
 
 - `shared-kernel` does not depend on business modules.
 - Domain packages do not depend on REST or infrastructure packages.
